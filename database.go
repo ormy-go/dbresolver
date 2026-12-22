@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 func (dr *DBResolver) SetConnMaxIdleTime(d time.Duration) *DBResolver {
-	dr.Call(func(connPool gorm.ConnPool) error {
+	dr.Call(func(connPool ormy.ConnPool) error {
 		if conn, ok := connPool.(interface{ SetConnMaxIdleTime(time.Duration) }); ok {
 			conn.SetConnMaxIdleTime(d)
 		} else {
@@ -21,7 +21,7 @@ func (dr *DBResolver) SetConnMaxIdleTime(d time.Duration) *DBResolver {
 }
 
 func (dr *DBResolver) SetConnMaxLifetime(d time.Duration) *DBResolver {
-	dr.Call(func(connPool gorm.ConnPool) error {
+	dr.Call(func(connPool ormy.ConnPool) error {
 		if conn, ok := connPool.(interface{ SetConnMaxLifetime(time.Duration) }); ok {
 			conn.SetConnMaxLifetime(d)
 		} else {
@@ -34,7 +34,7 @@ func (dr *DBResolver) SetConnMaxLifetime(d time.Duration) *DBResolver {
 }
 
 func (dr *DBResolver) SetMaxIdleConns(n int) *DBResolver {
-	dr.Call(func(connPool gorm.ConnPool) error {
+	dr.Call(func(connPool ormy.ConnPool) error {
 		if conn, ok := connPool.(interface{ SetMaxIdleConns(int) }); ok {
 			conn.SetMaxIdleConns(n)
 		} else {
@@ -47,7 +47,7 @@ func (dr *DBResolver) SetMaxIdleConns(n int) *DBResolver {
 }
 
 func (dr *DBResolver) SetMaxOpenConns(n int) *DBResolver {
-	dr.Call(func(connPool gorm.ConnPool) error {
+	dr.Call(func(connPool ormy.ConnPool) error {
 
 		if conn, ok := connPool.(interface{ SetMaxOpenConns(int) }); ok {
 			conn.SetMaxOpenConns(n)
@@ -60,7 +60,7 @@ func (dr *DBResolver) SetMaxOpenConns(n int) *DBResolver {
 	return dr
 }
 
-func (dr *DBResolver) Call(fc func(connPool gorm.ConnPool) error) error {
+func (dr *DBResolver) Call(fc func(connPool ormy.ConnPool) error) error {
 	if dr.DB != nil {
 		for _, r := range dr.resolvers {
 			if err := r.call(fc); err != nil {

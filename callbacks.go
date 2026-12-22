@@ -3,10 +3,10 @@ package dbresolver
 import (
 	"strings"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
-func (dr *DBResolver) registerCallbacks(db *gorm.DB) {
+func (dr *DBResolver) registerCallbacks(db *ormy.DB) {
 	dr.Callback().Create().Before("*").Register("gorm:db_resolver", dr.switchSource)
 	dr.Callback().Query().Before("*").Register("gorm:db_resolver", dr.switchReplica)
 	dr.Callback().Update().Before("*").Register("gorm:db_resolver", dr.switchSource)
@@ -15,13 +15,13 @@ func (dr *DBResolver) registerCallbacks(db *gorm.DB) {
 	dr.Callback().Raw().Before("*").Register("gorm:db_resolver", dr.switchGuess)
 }
 
-func (dr *DBResolver) switchSource(db *gorm.DB) {
+func (dr *DBResolver) switchSource(db *ormy.DB) {
 	if !isTransaction(db.Statement.ConnPool) {
 		db.Statement.ConnPool = dr.resolve(db.Statement, Write)
 	}
 }
 
-func (dr *DBResolver) switchReplica(db *gorm.DB) {
+func (dr *DBResolver) switchReplica(db *ormy.DB) {
 	if !isTransaction(db.Statement.ConnPool) {
 		if rawSQL := db.Statement.SQL.String(); len(rawSQL) > 0 {
 			dr.switchGuess(db)
@@ -36,7 +36,7 @@ func (dr *DBResolver) switchReplica(db *gorm.DB) {
 	}
 }
 
-func (dr *DBResolver) switchGuess(db *gorm.DB) {
+func (dr *DBResolver) switchGuess(db *ormy.DB) {
 	if !isTransaction(db.Statement.ConnPool) {
 		if _, ok := db.Statement.Settings.Load(writeName); ok {
 			db.Statement.ConnPool = dr.resolve(db.Statement, Write)
@@ -50,7 +50,7 @@ func (dr *DBResolver) switchGuess(db *gorm.DB) {
 	}
 }
 
-func isTransaction(connPool gorm.ConnPool) bool {
-	_, ok := connPool.(gorm.TxCommitter)
+func isTransaction(connPool ormy.ConnPool) bool {
+	_, ok := connPool.(ormy.TxCommitter)
 	return ok
 }

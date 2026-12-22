@@ -1,18 +1,18 @@
 package dbresolver
 
 import (
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 type resolver struct {
-	sources           []gorm.ConnPool
-	replicas          []gorm.ConnPool
+	sources           []ormy.ConnPool
+	replicas          []ormy.ConnPool
 	policy            Policy
 	dbResolver        *DBResolver
 	traceResolverMode bool
 }
 
-func (r *resolver) resolve(stmt *gorm.Statement, op Operation) (connPool gorm.ConnPool) {
+func (r *resolver) resolve(stmt *ormy.Statement, op Operation) (connPool ormy.ConnPool) {
 	if op == Read {
 		if len(r.replicas) == 1 {
 			connPool = r.replicas[0]
@@ -36,7 +36,7 @@ func (r *resolver) resolve(stmt *gorm.Statement, op Operation) (connPool gorm.Co
 
 	if stmt.DB.PrepareStmt {
 		if preparedStmt, ok := r.dbResolver.prepareStmtStore[connPool]; ok {
-			return &gorm.PreparedStmtDB{
+			return &ormy.PreparedStmtDB{
 				ConnPool: connPool,
 				Mux:      preparedStmt.Mux,
 				Stmts:    preparedStmt.Stmts,
@@ -47,7 +47,7 @@ func (r *resolver) resolve(stmt *gorm.Statement, op Operation) (connPool gorm.Co
 	return
 }
 
-func (r *resolver) call(fc func(connPool gorm.ConnPool) error) error {
+func (r *resolver) call(fc func(connPool ormy.ConnPool) error) error {
 	for _, s := range r.sources {
 		if err := fc(s); err != nil {
 			return err

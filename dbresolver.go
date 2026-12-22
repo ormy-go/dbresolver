@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"sync/atomic"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 const (
@@ -14,18 +14,18 @@ const (
 )
 
 type DBResolver struct {
-	*gorm.DB
+	*ormy.DB
 	configs          []Config
 	resolvers        map[string]*resolver
 	global           *resolver
-	prepareStmtStore map[gorm.ConnPool]*gorm.PreparedStmtDB
-	compileCallbacks []func(gorm.ConnPool) error
+	prepareStmtStore map[ormy.ConnPool]*ormy.PreparedStmtDB
+	compileCallbacks []func(ormy.ConnPool) error
 	once             int32
 }
 
 type Config struct {
-	Sources           []gorm.Dialector
-	Replicas          []gorm.Dialector
+	Sources           []ormy.Dialector
+	Replicas          []ormy.Dialector
 	Policy            Policy
 	datas             []interface{}
 	TraceResolverMode bool
@@ -37,7 +37,7 @@ func Register(config Config, datas ...interface{}) *DBResolver {
 
 func (dr *DBResolver) Register(config Config, datas ...interface{}) *DBResolver {
 	if dr.prepareStmtStore == nil {
-		dr.prepareStmtStore = map[gorm.ConnPool]*gorm.PreparedStmtDB{}
+		dr.prepareStmtStore = map[ormy.ConnPool]*ormy.PreparedStmtDB{}
 	}
 
 	if dr.resolvers == nil {
@@ -61,7 +61,7 @@ func (dr *DBResolver) Name() string {
 	return "gorm:db_resolver"
 }
 
-func (dr *DBResolver) Initialize(db *gorm.DB) (err error) {
+func (dr *DBResolver) Initialize(db *ormy.DB) (err error) {
 	if atomic.SwapInt32(&dr.once, 1) == 0 {
 		dr.DB = db
 		dr.registerCallbacks(db)
@@ -89,13 +89,13 @@ func (dr *DBResolver) compileConfig(config Config) (err error) {
 		}
 	)
 
-	if preparedStmtDB, ok := connPool.(*gorm.PreparedStmtDB); ok {
+	if preparedStmtDB, ok := connPool.(*ormy.PreparedStmtDB); ok {
 		connPool = preparedStmtDB.ConnPool
 	}
 
 	if len(config.Sources) == 0 {
-		r.sources = []gorm.ConnPool{connPool}
-		dr.prepareStmtStore[connPool] = gorm.NewPreparedStmtDB(connPool, dr.PrepareStmtMaxSize, dr.PrepareStmtTTL)
+		r.sources = []ormy.ConnPool{connPool}
+		dr.prepareStmtStore[connPool] = ormy.NewPreparedStmtDB(connPool, dr.PrepareStmtMaxSize, dr.PrepareStmtTTL)
 	} else if r.sources, err = dr.convertToConnPool(config.Sources); err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func (dr *DBResolver) compileConfig(config Config) (err error) {
 			if t, ok := data.(string); ok {
 				dr.resolvers[t] = &r
 			} else {
-				stmt := &gorm.Statement{DB: dr.DB}
+				stmt := &ormy.Statement{DB: dr.DB}
 				if err := stmt.Parse(data); err == nil {
 					dr.resolvers[stmt.Table] = &r
 				} else {
@@ -138,16 +138,16 @@ func (dr *DBResolver) compileConfig(config Config) (err error) {
 	return nil
 }
 
-func (dr *DBResolver) convertToConnPool(dialectors []gorm.Dialector) (connPools []gorm.ConnPool, err error) {
+func (dr *DBResolver) convertToConnPool(dialectors []ormy.Dialector) (connPools []ormy.ConnPool, err error) {
 	config := *dr.DB.Config
 	for _, dialector := range dialectors {
-		if db, err := gorm.Open(dialector, &config); err == nil {
+		if db, err := ormy.Open(dialector, &config); err == nil {
 			connPool := db.ConnPool
-			if preparedStmtDB, ok := connPool.(*gorm.PreparedStmtDB); ok {
+			if preparedStmtDB, ok := connPool.(*ormy.PreparedStmtDB); ok {
 				connPool = preparedStmtDB.ConnPool
 			}
 
-			dr.prepareStmtStore[connPool] = gorm.NewPreparedStmtDB(db.ConnPool, dr.PrepareStmtMaxSize, dr.PrepareStmtTTL)
+			dr.prepareStmtStore[connPool] = ormy.NewPreparedStmtDB(db.ConnPool, dr.PrepareStmtMaxSize, dr.PrepareStmtTTL)
 
 			connPools = append(connPools, connPool)
 		} else {
@@ -158,14 +158,14 @@ func (dr *DBResolver) convertToConnPool(dialectors []gorm.Dialector) (connPools 
 	return connPools, err
 }
 
-func (dr *DBResolver) resolve(stmt *gorm.Statement, op Operation) gorm.ConnPool {
+func (dr *DBResolver) resolve(stmt *ormy.Statement, op Operation) ormy.ConnPool {
 	if r := dr.getResolver(stmt); r != nil {
 		return r.resolve(stmt, op)
 	}
 	return stmt.ConnPool
 }
 
-func (dr *DBResolver) getResolver(stmt *gorm.Statement) *resolver {
+func (dr *DBResolver) getResolver(stmt *ormy.Statement) *resolver {
 	if len(dr.resolvers) > 0 {
 		if u, ok := stmt.Clauses[usingName].Expression.(using); ok && u.Use != "" {
 			if r, ok := dr.resolvers[u.Use]; ok {

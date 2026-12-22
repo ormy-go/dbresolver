@@ -1,5 +1,7 @@
 # DBResolver
 
+A fork of [gorm.io/plugin/dbresolver](https://github.com/go-gorm/dbresolver) for [ormy](https://github.com/ormy-go/ormy). To switch, change the import path to `github.com/ormy-go/dbresolver`.
+
 DBResolver adds multiple databases support to GORM, the following features are supported:
 
 * Multiple sources, replicas
@@ -14,28 +16,28 @@ DBResolver adds multiple databases support to GORM, the following features are s
 
 ```go
 import (
-  "gorm.io/gorm"
-  "gorm.io/plugin/dbresolver"
-  "gorm.io/driver/mysql"
+  "github.com/ormy-go/ormy"
+  "github.com/ormy-go/dbresolver"
+  "github.com/ormy-go/mysql"
 )
 
-DB, err := gorm.Open(mysql.Open("db1_dsn"), &gorm.Config{})
+DB, err := ormy.Open(mysql.Open("db1_dsn"), &ormy.Config{})
 
 DB.Use(dbresolver.Register(dbresolver.Config{
   // use `db2` as sources, `db3`, `db4` as replicas
-  Sources:  []gorm.Dialector{mysql.Open("db2_dsn")},
-  Replicas: []gorm.Dialector{mysql.Open("db3_dsn"), mysql.Open("db4_dsn")},
+  Sources:  []ormy.Dialector{mysql.Open("db2_dsn")},
+  Replicas: []ormy.Dialector{mysql.Open("db3_dsn"), mysql.Open("db4_dsn")},
   // sources/replicas load balancing policy
   Policy: dbresolver.RandomPolicy{},
   // print sources/replicas mode in logger
   ResolverModeReplica: true,
 }).Register(dbresolver.Config{
   // use `db1` as sources (DB's default connection), `db5` as replicas for `User`, `Address`
-  Replicas: []gorm.Dialector{mysql.Open("db5_dsn")},
+  Replicas: []ormy.Dialector{mysql.Open("db5_dsn")},
 }, &User{}, &Address{}).Register(dbresolver.Config{
   // use `db6`, `db7` as sources, `db8` as replicas for `orders`, `Product`
-  Sources:  []gorm.Dialector{mysql.Open("db6_dsn"), mysql.Open("db7_dsn")},
-  Replicas: []gorm.Dialector{mysql.Open("db8_dsn")},
+  Sources:  []ormy.Dialector{mysql.Open("db6_dsn"), mysql.Open("db7_dsn")},
+  Replicas: []ormy.Dialector{mysql.Open("db8_dsn")},
 }, "orders", &Product{}, "secondary"))
 ```
 
@@ -107,7 +109,7 @@ GORM supports load balancing sources/replicas based on policy, the policy is an 
 
 ```go
 type Policy interface {
-	Resolve([]gorm.ConnPool) gorm.ConnPool
+	Resolve([]ormy.ConnPool) ormy.ConnPool
 }
 ```
 

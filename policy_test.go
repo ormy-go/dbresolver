@@ -4,12 +4,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 func TestPolicy_RoundRobinPolicy(t *testing.T) {
-	var p1, p2, p3 gorm.ConnPool
-	var pools = []gorm.ConnPool{
+	var p1, p2, p3 ormy.ConnPool
+	var pools = []ormy.ConnPool{
 		p1, p2, p3,
 	}
 
@@ -24,8 +24,8 @@ func TestPolicy_RoundRobinPolicy(t *testing.T) {
 }
 
 func BenchmarkPolicy_StrictRoundRobinPolicy(b *testing.B) {
-	var p1, p2, p3 gorm.ConnPool
-	var pools = []gorm.ConnPool{
+	var p1, p2, p3 ormy.ConnPool
+	var pools = []ormy.ConnPool{
 		p1, p2, p3,
 	}
 

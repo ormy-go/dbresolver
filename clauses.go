@@ -1,8 +1,8 @@
 package dbresolver
 
 import (
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
 )
 
 // Operation specifies dbresolver mode
@@ -14,7 +14,7 @@ const (
 )
 
 // ModifyStatement modify operation mode
-func (op Operation) ModifyStatement(stmt *gorm.Statement) {
+func (op Operation) ModifyStatement(stmt *ormy.Statement) {
 	var optName string
 	if op == Write {
 		optName = writeName
@@ -48,7 +48,7 @@ type using struct {
 const usingName = "gorm:db_resolver:using"
 
 // ModifyStatement modify operation mode
-func (u using) ModifyStatement(stmt *gorm.Statement) {
+func (u using) ModifyStatement(stmt *ormy.Statement) {
 	stmt.Clauses[usingName] = clause.Clause{Expression: u}
 	if fc := stmt.DB.Callback().Query().Get("gorm:db_resolver"); fc != nil {
 		fc(stmt.DB)

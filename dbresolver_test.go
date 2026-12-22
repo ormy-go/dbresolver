@@ -5,10 +5,10 @@ import (
 	"os"
 	"testing"
 
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
-	"gorm.io/plugin/dbresolver"
+	"github.com/ormy-go/dbresolver"
+	"github.com/ormy-go/mysql"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/logger"
 )
 
 type User struct {
@@ -28,8 +28,8 @@ type Order struct {
 	UserID  uint
 }
 
-func GetDB(port int) *gorm.DB {
-	DB, err := gorm.Open(mysql.Open(fmt.Sprintf("gorm:gorm@tcp(localhost:%v)/gorm?charset=utf8&parseTime=True&loc=Local", port)), &gorm.Config{})
+func GetDB(port int) *ormy.DB {
+	DB, err := ormy.Open(mysql.Open(fmt.Sprintf("gorm:gorm@tcp(localhost:%v)/gorm?charset=utf8&parseTime=True&loc=Local", port)), &ormy.Config{})
 	if err != nil {
 		panic(fmt.Sprintf("failed to connect db, got error: %v, port: %v", err, port))
 	}
@@ -52,7 +52,7 @@ func init() {
 func TestDBResolver(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		preparedStmt := i%2 == 0
-		DB, err := gorm.Open(mysql.Open("gorm:gorm@tcp(localhost:9911)/gorm?charset=utf8&parseTime=True&loc=Local"), &gorm.Config{PrepareStmt: preparedStmt})
+		DB, err := ormy.Open(mysql.Open("gorm:gorm@tcp(localhost:9911)/gorm?charset=utf8&parseTime=True&loc=Local"), &ormy.Config{PrepareStmt: preparedStmt})
 		if err != nil {
 			t.Fatalf("failed to connect db, got error: %v", err)
 		}
@@ -63,25 +63,25 @@ func TestDBResolver(t *testing.T) {
 		}
 
 		if err := DB.Use(dbresolver.Register(dbresolver.Config{
-			Replicas: []gorm.Dialector{
+			Replicas: []ormy.Dialector{
 				mysql.Open("gorm:gorm@tcp(localhost:9912)/gorm?charset=utf8&parseTime=True&loc=Local"),
 				mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local"),
 			},
 			TraceResolverMode: true,
 		}).Register(dbresolver.Config{
-			Sources:           []gorm.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9914)/gorm?charset=utf8&parseTime=True&loc=Local")},
-			Replicas:          []gorm.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local")},
+			Sources:           []ormy.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9914)/gorm?charset=utf8&parseTime=True&loc=Local")},
+			Replicas:          []ormy.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local")},
 			TraceResolverMode: true,
 		}, "users", &Product{}).SetMaxOpenConns(5)); err != nil {
 			t.Fatalf("failed to use plugin, got error: %v", err)
 		}
 
-		checkIsPreparedStmt := func(db *gorm.DB) {
+		checkIsPreparedStmt := func(db *ormy.DB) {
 			if preparedStmt {
-				if _, ok := db.Statement.ConnPool.(*gorm.PreparedStmtDB); ok {
+				if _, ok := db.Statement.ConnPool.(*ormy.PreparedStmtDB); ok {
 					return
 				}
-				if _, ok := db.Statement.ConnPool.(*gorm.PreparedStmtTX); ok {
+				if _, ok := db.Statement.ConnPool.(*ormy.PreparedStmtTX); ok {
 					return
 				}
 				t.Fatalf("expected prepared statement, but got %T", db.Statement.ConnPool)
@@ -180,7 +180,7 @@ func TestDBResolver(t *testing.T) {
 				t.Fatalf("incorrect order info: userName: %v, orderNo: %v", user.Name, user.Orders[0].OrderNo)
 			}
 
-			if err := DB.Preload("Orders", func(tx *gorm.DB) *gorm.DB {
+			if err := DB.Preload("Orders", func(tx *ormy.DB) *ormy.DB {
 				return tx.Clauses(dbresolver.Write)
 			}).First(&user).Error; err != nil || len(user.Orders) != 1 {
 				t.Fatalf("failed to preload orders, count: %v, got error: %v", len(user.Orders), err)
@@ -250,7 +250,7 @@ from users where name = ?`, "9913").Row().Scan(&name); err != nil {
 				t.Fatalf("failed to delete users, got error: %v", err)
 			}
 
-			if err := DB9914.First(&User{}, "name = ?", "update").Error; err != gorm.ErrRecordNotFound {
+			if err := DB9914.First(&User{}, "name = ?", "update").Error; err != ormy.ErrRecordNotFound {
 				t.Fatalf("read user from write db after delete, got error: %v", err)
 			}
 		}
@@ -259,7 +259,7 @@ from users where name = ?`, "9913").Row().Scan(&name); err != nil {
 
 func TestConnPool(t *testing.T) {
 	for i := 0; i < 2; i++ {
-		DB, err := gorm.Open(mysql.Open("gorm:gorm@tcp(localhost:9911)/gorm?charset=utf8&parseTime=True&loc=Local"), &gorm.Config{PrepareStmt: i%2 == 0})
+		DB, err := ormy.Open(mysql.Open("gorm:gorm@tcp(localhost:9911)/gorm?charset=utf8&parseTime=True&loc=Local"), &ormy.Config{PrepareStmt: i%2 == 0})
 		if err != nil {
 			t.Fatalf("failed to connect db, got error: %v", err)
 		}
@@ -270,12 +270,12 @@ func TestConnPool(t *testing.T) {
 		}
 
 		if err := DB.Use(dbresolver.Register(dbresolver.Config{
-			Sources:           []gorm.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9912)/gorm?charset=utf8&parseTime=True&loc=Local")},
-			Replicas:          []gorm.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local")},
+			Sources:           []ormy.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9912)/gorm?charset=utf8&parseTime=True&loc=Local")},
+			Replicas:          []ormy.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local")},
 			TraceResolverMode: true,
 		}).Register(dbresolver.Config{
-			Sources:           []gorm.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9914)/gorm?charset=utf8&parseTime=True&loc=Local")},
-			Replicas:          []gorm.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local")},
+			Sources:           []ormy.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9914)/gorm?charset=utf8&parseTime=True&loc=Local")},
+			Replicas:          []ormy.Dialector{mysql.Open("gorm:gorm@tcp(localhost:9913)/gorm?charset=utf8&parseTime=True&loc=Local")},
 			TraceResolverMode: true,
 		}, "users", &Product{}).SetMaxOpenConns(5)); err != nil {
 			t.Fatalf("failed to use plugin, got error: %v", err)
@@ -283,7 +283,7 @@ func TestConnPool(t *testing.T) {
 
 		tests := []struct {
 			name string
-			db   *gorm.DB
+			db   *ormy.DB
 			want int
 		}{
 			{"global", DB, 9911},

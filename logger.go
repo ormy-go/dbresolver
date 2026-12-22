@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/logger"
 )
 
 type ResolverModeKey string
@@ -23,7 +23,7 @@ type resolverModeLogger struct {
 }
 
 func (l resolverModeLogger) ParamsFilter(ctx context.Context, sql string, params ...interface{}) (string, []interface{}) {
-	if filter, ok := l.Interface.(gorm.ParamsFilter); ok {
+	if filter, ok := l.Interface.(ormy.ParamsFilter); ok {
 		sql, params = filter.ParamsFilter(ctx, sql, params...)
 	}
 	return sql, params
@@ -59,7 +59,7 @@ func NewResolverModeLogger(l logger.Interface) logger.Interface {
 	}
 }
 
-func markStmtResolverMode(stmt *gorm.Statement, mode ResolverMode) {
+func markStmtResolverMode(stmt *ormy.Statement, mode ResolverMode) {
 	if _, ok := stmt.Logger.(resolverModeLogger); ok {
 		stmt.Context = context.WithValue(stmt.Context, resolverModeKey, mode)
 	}
